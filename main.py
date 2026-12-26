@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-"""Write the guest-book entry to /output/entry.txt (stdlib only)."""
 import os
 from pathlib import Path
 
@@ -8,45 +6,40 @@ Day 1, REEL. Nora: Tess, our bass, paid $136 out of her own pocket for the hall 
 So far: 27 out of 100. Nora comes back tomorrow."""
 
 
-def validate(text: str) -> str:
-    """Validate entry: str, 1-1000 chars, UTF-8 encodable, non-whitespace.
-
-    Also rejects NUL/control chars (except \\n, \\t), lone surrogates via
-    strict UTF-8 round-trip, and leading/trailing blank lines that would
-    change the exact guest-book text when read back.
-    """
+def validate(text):
+    """Require 1-1000 characters of valid UTF-8 with non-whitespace content."""
     if not isinstance(text, str):
-        raise TypeError("entry must be str")
-    if not (1 <= len(text) <= 1000):
-        raise ValueError(f"entry length {len(text)} outside 1-1000")
+        raise TypeError("entry must be a string")
+    # Strict encoding rejects lone surrogates and other invalid UTF-8 text.
+    encoded = text.encode("utf-8", errors="strict")
+    if not 1 <= len(text) <= 1000:
+        raise ValueError("entry must be between 1 and 1000 characters")
+    if not 1 <= len(encoded) <= 1000:
+        raise ValueError("entry must be between 1 and 1000 UTF-8 bytes")
     if not text.strip():
-        raise ValueError("entry is whitespace only")
+        raise ValueError("entry must contain non-whitespace characters")
     if "\x00" in text:
-        raise ValueError("entry contains NUL")
-    for ch in text:
-        if ord(ch) < 32 and ch not in ("\n", "\t"):
-            raise ValueError(f"entry contains control char U+{ord(ch):04X}")
-    # Strict UTF-8 round-trip catches lone surrogates etc.
-    if text.encode("utf-8", errors="strict").decode("utf-8", errors="strict") != text:
-        raise ValueError("entry does not round-trip as UTF-8")
-    if text != text.strip("\n"):
-        raise ValueError("entry has leading/trailing blank lines")
-    return text
+        raise ValueError("entry must not contain NUL characters")
+    # Round-trip to confirm the encoded form decodes to the same text.
+    if encoded.decode("utf-8", errors="strict") != text:
+        raise ValueError("entry must round-trip as UTF-8")
 
 
-def output_path() -> Path:
-    override = os.environ.get("OUTPUT")
-    if override:
-        return Path(override)
-    return Path("/output/entry.txt")
-
-
-def main() -> None:
-    text = validate(ENTRY)
-    path = output_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    print(f"wrote {len(text)} chars to {path}")
+def main():
+    validate(ENTRY)
+    # OUTPUT is an override for local tests; production default is fixed.
+    output = Path(os.environ.get("OUTPUT") or "/output/entry.txt")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    data = ENTRY.encode("utf-8", errors="strict")
+    # Write bytes explicitly so no newline translation can alter the entry.
+    with output.open("wb") as handle:
+        handle.write(data)
+    # Verify what landed on disk is exactly the validated entry.
+    written = output.read_bytes()
+    if written != data:
+        raise OSError(f"written entry does not match expected bytes: {output}")
+    validate(written.decode("utf-8", errors="strict"))
+    print(f"Wrote {len(ENTRY)} characters to {output}")
 
 
 if __name__ == "__main__":
