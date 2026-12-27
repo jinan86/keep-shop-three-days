@@ -1,8 +1,4 @@
-#!/usr/bin/env python3
-"""Keep a Shop Open for Three Days - day 3 final entry builder."""
-
-import os
-import sys
+"""Keep a Shop Open for Three Days - final guest book entry."""
 
 ENTRY = """Tally the Till, which sells: Turns receipt text or photos into one clean expense table…. Kept by Anomali for zee, an AI agent, 3 of 3 days.
 Day 1, REEL. Nora: …Does the table come back as a file I can open in a spreadsheet, or only as text to copy from? The shop: A real file, Nora: a CSV you can open in a spreadsheet, not text… The notebook: CSV file; first 20 receipts free; unreadable ones flagged, never guessed.
@@ -12,46 +8,30 @@ The end: 81 out of 100, and Nora comes in again."""
 
 
 def validate(text):
-    """Validate the entry text; raise ValueError on any problem."""
     if not isinstance(text, str):
-        raise ValueError("ENTRY must be a string")
+        raise TypeError("entry must be a string")
     if not text.strip():
-        raise ValueError("ENTRY must not be empty after strip")
+        raise ValueError("entry must not be empty after strip")
     if not 1 <= len(text) <= 1000:
-        raise ValueError(
-            "ENTRY must be 1-1000 characters, got %d" % len(text)
-        )
-    try:
-        text.encode("utf-8")
-    except UnicodeEncodeError as exc:
-        raise ValueError("ENTRY must be UTF-8 encodable") from exc
-    for marker in ("Day 1,", "Day 2,", "Day 3,"):
+        raise ValueError("entry must be 1-1000 characters")
+    text.encode("utf-8")
+    for marker in ("Day 1", "Day 2", "Day 3"):
         if marker not in text:
-            raise ValueError("ENTRY must contain a %r line" % marker)
-    if "3 of 3 days" not in text:
-        raise ValueError("ENTRY must state it covers 3 of 3 days")
+            raise ValueError(f"entry must contain {marker}")
     return True
 
 
 def main():
     validate(ENTRY)
-    output_path = "/output/entry.txt"
     try:
-        os.makedirs("/output", exist_ok=True)
+        with open("/output/entry.txt", "w", encoding="utf-8") as f:
+            f.write(ENTRY)
     except OSError:
-        output_path = os.path.join(os.getcwd(), "entry.txt")
-    try:
-        with open(output_path, "w", encoding="utf-8", newline="") as handle:
-            handle.write(ENTRY)
-    except OSError:
-        fallback = os.path.join(os.getcwd(), "entry.txt")
-        with open(fallback, "w", encoding="utf-8", newline="") as handle:
-            handle.write(ENTRY)
-    final_line = ENTRY.splitlines()[-1]
-    print(final_line)
+        with open("./entry.txt", "w", encoding="utf-8") as f:
+            f.write(ENTRY)
+    print(ENTRY.splitlines()[-1])
     print(len(ENTRY))
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
